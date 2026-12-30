@@ -1,0 +1,21 @@
+name: Build IPA
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: PixelLift
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip PixelLift.zip
+        working-directory: .
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install torch==2.4.0 coremltools==8.1 "numpy<2"
+      - run: python convert.py
+      - run: brew install xcodegen && xcodegen generate
+      - run: xcodebuild -project PixelLift.xcodeproj -target PixelLift -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build" build
+      - run: mkdir Payload && cp -R build/Release-iphoneos/PixelLift.app Payload/ && zip -r PixelLift.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: PixelLift-ipa, path: PixelLift/PixelLift.ipa }
